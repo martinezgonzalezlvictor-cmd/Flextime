@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administración de Usuarios Administradores</title>
+    <style>
+        /* Reutilizando los estilos de admin_profesores.html */
+        :root {
+            --azul-principal: #003366;
+            --verde-exito: #4CAF50;
+            --rojo-peligro: #E53935;
+            --naranja-editar: #ff9800;
+            --gris-fondo: #f4f6f8;
+            --gris-claro: #fcfcfc;
+            --azul-claro: #17a2b8; /* Color para el botón de volver */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--gris-fondo);
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 900px; 
+            margin: 20px auto;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            color: var(--azul-principal);
+            border-bottom: 2px solid var(--azul-principal);
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+        }
+
+        /* --- Tabla --- */
+        .usuarios-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .usuarios-table th, .usuarios-table td {
+            border: 1px solid #ddd;
+            padding: 10px 15px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .usuarios-table th {
+            background-color: var(--azul-principal);
+            color: white;
+            text-transform: uppercase;
+        }
+
+        .usuarios-table tr:nth-child(even) {
+            background-color: var(--gris-claro);
+        }
+
+        /* Botones de Acción */
+        .btn-accion {
+            padding: 5px 10px;
+            margin-right: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            color: white;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-editar { background-color: var(--naranja-editar); }
+        .btn-eliminar { background-color: var(--rojo-peligro); }
+        .btn-volver { /* Estilo para el nuevo botón de regresar */
+            background-color: var(--azul-claro); 
+            padding: 8px 15px;
+        }
+        
+        #estado-carga {
+            text-align: center;
+            padding: 20px;
+            font-weight: bold;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <a href="paginap.html" class="btn-accion btn-volver" style="float: right;">
+            &times; Volver al Menú
+        </a>
+        
+        <h2>Gestión de Usuarios Administradores</h2>
+        <p>Aquí se listan los usuarios registrados en el sistema de login.</p>
+        
+        <div style="clear: both; margin-bottom: 10px;"></div> <div id="estado-carga">Cargando usuarios...</div>
+        
+        <table class="usuarios-table" id="tablaUsuarios" style="display:none;">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Usuario (Login)</th>
+                    <th>Registro</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+
+    </div>
+
+    <script>
+        const tablaBody = document.querySelector('#tablaUsuarios tbody');
+        const estadoCarga = document.getElementById('estado-carga');
+        const tablaUsuarios = document.getElementById('tablaUsuarios');
+
+        // Función para cargar los usuarios administradores desde el servidor
+        async function cargarUsuarios() {
+            try {
+                // Llama al script PHP
+                const response = await fetch('obtenerUsuariosAdmin.php');
+                const usuarios = await response.json(); 
+                
+                estadoCarga.style.display = 'none';
+                
+                if (usuarios.length > 0) {
+                    tablaUsuarios.style.display = 'table';
+                    mostrarUsuarios(usuarios);
+                } else {
+                    estadoCarga.textContent = 'No se encontraron usuarios administradores registrados.';
+                    estadoCarga.style.display = 'block';
+                }
+
+            } catch (error) {
+                console.error('Error al cargar los usuarios:', error);
+                estadoCarga.textContent = 'Error de conexión con el servidor.';
+                estadoCarga.style.color = 'var(--rojo-peligro)';
+                estadoCarga.style.display = 'block';
+            }
+        }
+
+        // Función para llenar la tabla con los datos
+        function mostrarUsuarios(usuarios) {
+            tablaBody.innerHTML = ''; 
+
+            usuarios.forEach(usuario => {
+                const fila = tablaBody.insertRow();
+                
+                fila.insertCell().textContent = usuario.nombre || 'Administrador';
+                fila.insertCell().textContent = usuario.usuario || 'N/A';
+                fila.insertCell().textContent = usuario.fecha_registro || 'N/A';
+                
+                // Columna Acciones (Botones de CRUD)
+                const accionesCell = fila.insertCell();
+                accionesCell.innerHTML = `
+                    <button class="btn-accion btn-editar" onclick="editarUsuario('${usuario.usuario}')">Editar</button>
+                    <button class="btn-accion btn-eliminar" onclick="eliminarUsuario('${usuario.usuario}')">Eliminar</button>
+                `;
+            });
+        }
+
+        // Función para eliminar un usuario (llama al script PHP)
+        async function eliminarUsuario(usuario) {
+            if (!confirm(`¿Estás seguro de ELIMINAR al usuario administrador: ${usuario}? Esta acción es permanente.`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch('eliminarUsuarioAdmin.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ usuario: usuario })
+                });
+                
+                const res = await response.json();
+
+                if (res.status === 'ok') {
+                    alert(`✅ ${res.mensaje}`);
+                    cargarUsuarios(); // Recarga la tabla
+                } else {
+                    alert(`❌ Error al eliminar: ${res.mensaje}`);
+                }
+
+            } catch (error) {
+                console.error('Error de conexión al eliminar:', error);
+                alert('❌ Error de conexión con el servidor al intentar eliminar.');
+            }
+        }
+
+        // Función IMPLEMENTADA para editar un usuario administrador
+        async function editarUsuario(usuario) {
+            // 1. Solicitar el nuevo nombre
+            const nuevoNombre = prompt(`Editando al usuario: ${usuario}\n\nIngresa el NUEVO NOMBRE completo (o déjalo igual si no quieres cambiarlo):`);
+            
+            if (nuevoNombre === null || nuevoNombre.trim() === '') {
+                // Cancelado o vacío
+                if (nuevoNombre !== null) {
+                    alert('El nombre no puede estar vacío.');
+                }
+                return;
+            }
+
+            // 2. Solicitar nueva contraseña (opcional)
+            const nuevaPassword = prompt(`Ingresa la NUEVA CONTRASEÑA para ${usuario}\n\n(Déjalo vacío si NO quieres cambiar la contraseña):`);
+
+            // 3. Preparar los datos
+            const datosActualizados = {
+                usuario: usuario,
+                nombre: nuevoNombre.trim(),
+            };
+
+            // Añadir el campo password solo si se proporcionó uno
+            if (nuevaPassword && nuevaPassword.trim() !== '') {
+                datosActualizados.password = nuevaPassword.trim();
+            }
+
+            try {
+                // 4. Enviar la petición al script PHP
+                const response = await fetch('editarUsuarioAdmin.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(datosActualizados)
+                });
+                
+                const res = await response.json();
+
+                if (res.status === 'ok') {
+                    alert(`✅ Edición exitosa: ${res.mensaje}`);
+                    cargarUsuarios(); // Recarga la tabla para ver el nuevo nombre
+                } else {
+                    alert(`❌ Error al editar: ${res.mensaje}`);
+                }
+
+            } catch (error) {
+                console.error('Error de conexión al editar:', error);
+                alert('❌ Error de conexión con el servidor al intentar editar.');
+            }
+        }
+
+
+        // Iniciar la carga al terminar de cargar la página
+        document.addEventListener('DOMContentLoaded', cargarUsuarios);
+    </script>
+
+</body>
+</html>

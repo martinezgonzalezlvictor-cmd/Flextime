@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+  
+<head>
+  <meta charset="UTF-8">
+  <title>Iniciar Sesión</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+ <style>
+  html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  background-image: url("FONDO.png");
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;   /* ✅ llena toda la página */
+  background-attachment: fixed;
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+
+
+  .login-container, .register-container {
+    width: 320px;
+    background: rgba(0, 51, 102, 0.92); /* un poco transparente */
+    padding: 30px 25px;
+    border-radius: 20px;
+    text-align: center;
+    color: white;
+    z-index: 5;
+    position: relative;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    backdrop-filter: blur(6px);
+  }
+
+  h2 {
+    margin-bottom: 25px;
+    font-weight: bold;
+  }
+
+  label {
+    display: block;
+    text-align: left;
+    margin-bottom: 5px;
+    font-size: 14px;
+  }
+
+  input {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 18px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+  }
+
+  .btn-login {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-bottom: 15px;
+    background-color: #00a884;
+    color: white;
+    transition: 0.2s;
+  }
+
+  .btn-login:hover {
+    transform: scale(1.03);
+    background-color: #00c19a;
+  }
+
+  .btn-recuperar {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    background-color: #ff8c42;
+    color: white;
+    transition: 0.2s;
+  }
+
+  .btn-recuperar:hover {
+    transform: scale(1.03);
+    background-color: #ffa366;
+  }
+
+  a {
+    color: #ffcc00;
+    text-decoration: none;
+    font-size: 14px;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  .mensaje {
+    padding: 10px;
+    border-radius: 6px;
+    margin-bottom: 15px;
+    display: none;
+    background-color: #f44336;
+  }
+
+  /* ===== NIEVE ===== */
+  #snow-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+</style>
+
+</head>
+
+<body>
+
+<canvas id="snow-canvas"></canvas>
+
+<!-- ===== LOGIN ===== -->
+<div id="loginForm" class="login-container">
+  <img src="liebre.png" alt="Logo UTSOE" style="width: 100px; margin-bottom: 20px;">
+  <h2>Iniciar Sesión</h2>
+
+  <label>Usuario</label>
+  <input type="text" id="usuario" placeholder="">
+
+  <label>Contraseña</label>
+  <input type="password" id="password" placeholder="">
+
+  <div id="error" class="mensaje"></div>
+
+  <button class="btn-login" onclick="iniciarSesion()">Ingresar</button>
+
+  <button class="btn-recuperar" onclick="location.href='olvidaste.html'">
+    Recuperar Contraseña
+  </button>
+
+  <p style="margin-top: 15px;">
+    <a href="#" onclick="mostrarRegistro()">Crear una cuenta</a>
+  </p>
+</div>
+
+<!-- ===== REGISTRO ===== -->
+<div id="registerForm" class="register-container" style="display:none;">
+  <h2>Registrarse</h2>
+
+  <label>Usuario</label>
+  <input type="text" id="nuevoUsuario">
+
+  <label>Contraseña</label>
+  <input type="password" id="nuevoPassword">
+
+  <div id="errorRegistro" class="mensaje"></div>
+
+  <button class="btn-login" onclick="registrar()">Registrar</button>
+
+  <p style="margin-top: 15px;">
+    <a href="#" onclick="mostrarLogin()">Volver a Iniciar Sesión</a>
+  </p>
+</div>
+
+<script>
+/* ===== TU CÓDIGO FUNCIONAL SIN CAMBIOS ===== */
+function iniciarSesion() {
+  const usuario = document.getElementById("usuario").value;
+  const password = document.getElementById("password").value;
+  const errorElement = document.getElementById("error");
+
+  errorElement.style.display = "none";
+  errorElement.textContent = "";
+
+  fetch("login.php", {
+    method: "POST",
+    headers: {"Content-Type": "application/x-www-form-urlencoded"},
+    body: `usuario=${usuario}&password=${password}`
+  })
+  .then(res => res.text())
+  .then(data => {
+    if (data === "ERROR_USER") {
+      errorElement.textContent = "Usuario no encontrado.";
+      errorElement.style.display = "block";
+    } else if (data === "ERROR_PASS") {
+      errorElement.textContent = "Contraseña incorrecta.";
+      errorElement.style.display = "block";
+    } else if (data.startsWith("ERROR_BD")) {
+      errorElement.textContent = "Error interno del servidor.";
+      errorElement.style.display = "block";
+    } else {
+      if (data === "profesor") window.location.href = "dispo.html";
+      else if (data === "admin") window.location.href = "creacion.html";
+      else window.location.href = "paginap.html";
+    }
+  });
+}
+
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+
+function mostrarRegistro() {
+  loginForm.style.display = "none";
+  registerForm.style.display = "block";
+}
+
+function mostrarLogin() {
+  loginForm.style.display = "block";
+  registerForm.style.display = "none";
+  document.getElementById("errorRegistro").style.display = "none";
+}
+
+function registrar() {
+  const usuario = document.getElementById("nuevoUsuario").value;
+  const password = document.getElementById("nuevoPassword").value;
+  const errorRegistroElement = document.getElementById("errorRegistro");
+
+  errorRegistroElement.style.display = "none";
+
+  if (usuario === "" || password === "") {
+    errorRegistroElement.textContent = "Todos los campos son obligatorios.";
+    errorRegistroElement.style.display = "block";
+    return;
+  }
+
+  fetch("registrar.php", {
+    method: "POST",
+    headers: {"Content-Type": "application/x-www-form-urlencoded"},
+    body: `usuario=${usuario}&password=${password}`
+  })
+  .then(res => res.text())
+  .then(data => {
+    if (data === "OK") {
+      alert("Cuenta creada con éxito.");
+      mostrarLogin();
+    } else {
+      errorRegistroElement.textContent = "Error al registrar.";
+      errorRegistroElement.style.display = "block";
+    }
+  });
+}
+
+/* ===== NIEVE ===== */
+const canvas = document.getElementById("snow-canvas");
+const ctx = canvas.getContext("2d");
+
+let W = canvas.width = innerWidth;
+let H = canvas.height = innerHeight;
+
+window.addEventListener("resize", () => {
+  W = canvas.width = innerWidth;
+  H = canvas.height = innerHeight;
+});
+
+let copos = [];
+for (let i = 0; i < 120; i++) {
+  copos.push({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    r: Math.random() * 4 + 1,
+    v: Math.random() * 2 + 0.5
+  });
+}
+
+function animarNieve() {
+  ctx.clearRect(0, 0, W, H);
+
+  for (let c of copos) {
+    ctx.beginPath();
+    ctx.fillStyle = "white";
+    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    c.y += c.v;
+    if (c.y > H) {
+      c.y = -5;
+      c.x = Math.random() * W;
+    }
+  }
+  requestAnimationFrame(animarNieve);
+}
+
+animarNieve();
+</script>
+
+</body>
+</html>

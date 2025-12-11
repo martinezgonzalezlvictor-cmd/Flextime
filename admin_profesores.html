@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administración de Profesores</title>
+    <style>
+        :root {
+            --azul-principal: #003366;
+            --verde-exito: #4CAF50;
+            --rojo-peligro: #E53935;
+            --naranja-editar: #ff9800;
+            --gris-fondo: #f4f6f8;
+            --gris-claro: #fcfcfc;
+            --azul-claro: #17a2b8;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--gris-fondo);
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px; /* Más ancho para la tabla de profesores */
+            margin: 20px auto;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            color: var(--azul-principal);
+            border-bottom: 2px solid var(--azul-principal);
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+        }
+
+        /* --- Tabla --- */
+        .profesores-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .profesores-table th, .profesores-table td {
+            border: 1px solid #ddd;
+            padding: 10px 15px;
+            text-align: left;
+            font-size: 14px;
+            vertical-align: middle;
+        }
+
+        .profesores-table th {
+            background-color: var(--azul-principal);
+            color: white;
+            text-transform: uppercase;
+        }
+
+        .profesores-table tr:nth-child(even) {
+            background-color: var(--gris-claro);
+        }
+
+        .profesores-table img {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        /* Botones de Acción */
+        .btn-accion {
+            padding: 5px 10px;
+            margin-right: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            color: white;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-editar { background-color: var(--naranja-editar); }
+        .btn-eliminar { background-color: var(--rojo-peligro); }
+        .btn-volver { 
+            background-color: var(--azul-claro); 
+            padding: 8px 15px;
+        }
+        
+        #estado-carga {
+            text-align: center;
+            padding: 20px;
+            font-weight: bold;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <a href="paginap.html" class="btn-accion btn-volver" style="float: right;">
+            &times; Volver al Menú
+        </a>
+        
+        <h2>Gestión de Profesores</h2>
+        <p>Aquí se listan los profesores registrados en el sistema.</p>
+        
+        <div style="clear: both; margin-bottom: 10px;"></div>
+
+        <div id="estado-carga">Cargando profesores...</div>
+        
+        <table class="profesores-table" id="tablaProfesores" style="display:none;">
+            <thead>
+                <tr>
+                    <th>Foto</th>
+                    <th>Nombre</th>
+                    <th>Usuario (Login)</th>
+                    <th>Tipo Contrato</th>
+                    <th>Materias</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+
+    </div>
+
+    <script>
+        const tablaBody = document.querySelector('#tablaProfesores tbody');
+        const estadoCarga = document.getElementById('estado-carga');
+        const tablaProfesores = document.getElementById('tablaProfesores');
+
+        // Función para cargar los profesores desde el servidor
+        async function cargarProfesores() {
+            try {
+                // Llama al script PHP que devuelve la lista de profesores
+                const response = await fetch('obtenerProfesores.php');
+                const profesores = await response.json(); 
+                
+                estadoCarga.style.display = 'none';
+                
+                if (profesores.length > 0) {
+                    tablaProfesores.style.display = 'table';
+                    mostrarProfesores(profesores);
+                } else {
+                    estadoCarga.textContent = 'No se encontraron profesores registrados.';
+                    estadoCarga.style.display = 'block';
+                }
+
+            } catch (error) {
+                console.error('Error al cargar los profesores:', error);
+                estadoCarga.textContent = 'Error de conexión con el servidor.';
+                estadoCarga.style.color = 'var(--rojo-peligro)';
+                estadoCarga.style.display = 'block';
+            }
+        }
+
+        // Función para llenar la tabla con los datos
+        function mostrarProfesores(profesores) {
+            tablaBody.innerHTML = ''; 
+
+            profesores.forEach(profesor => {
+                const fila = tablaBody.insertRow();
+                
+                // Columna Foto
+                const fotoCell = fila.insertCell();
+                fotoCell.innerHTML = `<img src="${profesor.img || 'placeholder.png'}" alt="Foto de ${profesor.nombre}">`;
+
+                fila.insertCell().textContent = profesor.nombre || 'N/A';
+                fila.insertCell().textContent = profesor.usuario || 'N/A';
+                fila.insertCell().textContent = profesor.tipo_contrato || 'N/A';
+                
+                // Columna Materias (se convierte el array de vuelta a string para la vista)
+                const materiasDisplay = Array.isArray(profesor.materias) ? profesor.materias.join(', ') : profesor.materias;
+                fila.insertCell().textContent = materiasDisplay || 'Ninguna';
+                
+                // Columna Acciones
+                const accionesCell = fila.insertCell();
+                accionesCell.innerHTML = `
+                    <button class="btn-accion btn-editar" onclick="editarProfesor('${profesor.usuario}', '${profesor.nombre}', '${profesor.tipo_contrato}', '${profesor.materias.join(',')}', '${profesor.img}')">Editar</button>
+                    <button class="btn-accion btn-eliminar" onclick="eliminarProfesor('${profesor.usuario}')">Eliminar</button>
+                `;
+            });
+        }
+
+        // Función IMPLEMENTADA para editar un profesor
+        async function editarProfesor(usuarioOriginal, nombreActual, tipoActual, materiasActuales, imgActual) {
+            
+            // 1. Solicitar los nuevos datos (usando valores actuales como sugerencia)
+            const nuevoNombre = prompt(`Editando al profesor: ${nombreActual} (${usuarioOriginal})\n\nIngresa el NUEVO NOMBRE:`, nombreActual);
+            if (nuevoNombre === null || nuevoNombre.trim() === '') return;
+
+            const nuevoUsuario = prompt(`Ingresa el NUEVO USUARIO de login (no puede estar vacío):`, usuarioOriginal);
+            if (nuevoUsuario === null || nuevoUsuario.trim() === '') {
+                alert('El nombre de usuario no puede estar vacío.');
+                return;
+            }
+
+            const nuevoTipo = prompt(`Ingresa el NUEVO TIPO DE CONTRATO (ej: asignatura, tiempo completo):`, tipoActual);
+            if (nuevoTipo === null || nuevoTipo.trim() === '') return;
+
+            const nuevasMateriasStr = prompt(`Ingresa las NUEVAS MATERIAS (separadas por coma, ej: Matematicas, Fisica):`, materiasActuales);
+            if (nuevasMateriasStr === null) return;
+            const nuevasMaterias = nuevasMateriasStr.split(',').map(m => m.trim()).filter(m => m !== '');
+
+            const nuevaImg = prompt(`Ingresa la NUEVA URL de la IMAGEN (o déjalo igual):`, imgActual);
+            if (nuevaImg === null) return;
+
+            const nuevaPassword = prompt(`Ingresa la NUEVA CONTRASEÑA para ${nuevoUsuario}\n\n(Déjalo vacío si NO quieres cambiar la contraseña):`);
+            // Nota: La nuevaPassword puede ser nula o vacía, esto es manejado por el PHP.
+
+            // 2. Preparar los datos
+            const datosActualizados = {
+                usuario_original: usuarioOriginal, // Clave de búsqueda
+                nombre: nuevoNombre.trim(),
+                usuario: nuevoUsuario.trim(),
+                tipo_contrato: nuevoTipo.trim(),
+                materias: nuevasMaterias,
+                img: nuevaImg.trim(),
+            };
+
+            if (nuevaPassword && nuevaPassword.trim() !== '') {
+                datosActualizados.password = nuevaPassword.trim();
+            }
+
+            try {
+                // 3. Enviar la petición al script PHP
+                const response = await fetch('editarProfesor.php', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(datosActualizados)
+                });
+                
+                const res = await response.json();
+
+                if (res.status === 'ok') {
+                    alert(`✅ Edición exitosa: ${res.mensaje}`);
+                    cargarProfesores(); // Recarga la tabla
+                } else {
+                    alert(`❌ Error al editar: ${res.mensaje}`);
+                }
+
+            } catch (error) {
+                console.error('Error de conexión al editar:', error);
+                alert('❌ Error de conexión con el servidor al intentar editar.');
+            }
+        }
+
+        // Función Placeholder para eliminar (asume la existencia de eliminarProfesor.php)
+        async function eliminarProfesor(usuario) {
+            if (!confirm(`¿Estás seguro de ELIMINAR al profesor: ${usuario}? Esta acción es permanente.`)) {
+                return;
+            }
+
+            try {
+                // Asumiendo un script PHP similar a eliminarUsuarioAdmin.php
+                const response = await fetch('eliminarProfesor.php', { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario: usuario })
+                });
+                
+                const res = await response.json();
+
+                if (res.status === 'ok') {
+                    alert(`✅ ${res.mensaje}`);
+                    cargarProfesores(); // Recarga la tabla
+                } else {
+                    alert(`❌ Error al eliminar: ${res.mensaje}`);
+                }
+
+            } catch (error) {
+                console.error('Error de conexión al eliminar:', error);
+                alert('❌ Error de conexión con el servidor al intentar eliminar.');
+            }
+        }
+
+
+        // Iniciar la carga al terminar de cargar la página
+        document.addEventListener('DOMContentLoaded', cargarProfesores);
+    </script>
+
+</body>
+</html>

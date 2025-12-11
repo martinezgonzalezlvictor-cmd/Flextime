@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Profesores</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f8;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 50px auto;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: #003366;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #333;
+        }
+        input[type="text"], input[type="email"], select, input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box; 
+        }
+        .materia-group {
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .materia-group label {
+            font-weight: normal;
+            display: inline-block;
+            margin-right: 15px;
+        }
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+        .btn-principal { 
+            background-color: #003366;
+            color: white;
+            width: 100%;
+        }
+        .btn-principal:hover {
+            background-color: #0055a4;
+        }
+        .btn-secundario { 
+            background-color: #6c757d;
+            color: white;
+        }
+        .btn-secundario:hover {
+            background-color: #5a6268;
+        }
+        .mensaje {
+            padding: 10px;
+            margin-top: 15px;
+            border-radius: 5px;
+            display: none;
+            text-align: center;
+        }
+        .exito {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Registro de Nuevo Profesor</h2>
+
+    <form id="formProfesor">
+        
+        <label for="nombre">Nombre(s)</label>
+        <input type="text" id="nombre" required>
+        
+        <label for="pApellido">Primer Apellido</label>
+        <input type="text" id="pApellido" required>
+
+        <label for="sApellido">Segundo Apellido</label>
+        <input type="text" id="sApellido" required>
+
+        <label for="usuario">Usuario / ID de Ingreso</label>
+        <input type="text" id="usuario" required>
+
+        <label for="password">Contraseña Temporal</label>
+        <input type="password" id="password" required>
+        
+        <label for="tipo">Tipo de Contratación</label>
+        <select id="tipo">
+            <option value="asignatura">Maestro de Asignatura</option>
+            <option value="ptc">Profesor de Tiempo Completo (PTC)</option>
+        </select>
+        
+        <div class="materia-group">
+            <p><strong>Materias que puede impartir:</strong></p>
+            
+            <div>
+                <label><input type="checkbox" name="materia" value="Matematicas"> Matemáticas</label>
+                <label><input type="checkbox" name="materia" value="Fisica"> Física</label>
+                <label><input type="checkbox" name="materia" value="Quimica"> Química</label>
+                <label><input type="checkbox" name="materia" value="Programacion"> Programación</label>
+                <label><input type="checkbox" name="materia" value="Ingles"> Inglés</label>
+            </div>
+            <p style="font-size: 0.8em; color: #666; margin-top: 10px;">Selecciona todas las materias de su especialidad.</p>
+        </div>
+
+        <div id="mensaje" class="mensaje"></div>
+
+        <button type="submit" class="btn-principal">Registrar Profesor</button>
+    </form>
+    
+    <div id="opcionesPostRegistro" style="display:none; text-align: center;">
+        <div id="mensajeExito" class="mensaje exito" style="margin-bottom: 25px; font-size: 1.1em;"></div>
+        
+        <h3>¿Qué deseas hacer ahora?</h3>
+        
+        <button id="agregarOtroBtn" type="button" class="btn-secundario" style="margin-right: 15px;">
+            Agregar otro profesor
+        </button>
+        
+        <button id="salirBtn" type="button" class="btn-principal" style="width: auto;">
+            Ir a Página Principal
+        </button>
+    </div>
+
+</div>
+
+<script>
+    document.getElementById('formProfesor').addEventListener('submit', function(e) {
+        e.preventDefault();
+        registrarProfesor();
+    });
+
+    document.getElementById('agregarOtroBtn').addEventListener('click', function() {
+        document.getElementById('formProfesor').style.display = 'block';
+        document.getElementById('opcionesPostRegistro').style.display = 'none';
+        document.getElementById('formProfesor').reset();
+        document.getElementById('mensaje').style.display = 'none';
+    });
+
+    document.getElementById('salirBtn').addEventListener('click', function() {
+        window.location.href = 'paginap.html'; 
+    });
+
+
+    function registrarProfesor() {
+        // 🚨 CAPTURA DE DATOS CORREGIDA CON APELLIDOS 🚨
+        const nombre = document.getElementById('nombre').value;
+        const pApellido = document.getElementById('pApellido').value; 
+        const sApellido = document.getElementById('sApellido').value; 
+        
+        const usuario = document.getElementById('usuario').value;
+        const password = document.getElementById('password').value;
+        const tipo = document.getElementById('tipo').value;
+        
+        const mensajeElement = document.getElementById('mensaje');
+        const opcionesPostRegistro = document.getElementById('opcionesPostRegistro');
+        const mensajeExitoElement = document.getElementById('mensajeExito');
+        
+        const materiasCheckbox = document.querySelectorAll('input[name="materia"]:checked');
+        const materias = Array.from(materiasCheckbox).map(cb => cb.value);
+
+        const datos = {
+            nombre: nombre,
+            pApellido: pApellido,
+            sApellido: sApellido,
+            usuario: usuario,
+            password: password,
+            rol: 'profesor', // Rol fijo para profesores
+            tipo_contrato: tipo,
+            materias: materias 
+        };
+        
+        mensajeElement.style.display = 'none';
+        mensajeElement.className = 'mensaje';
+
+        fetch('agregarProfesor.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(datos)
+        })
+        .then(response => response.json())
+        .then(res => {
+            if (res.status === 'ok') {
+                document.getElementById('formProfesor').style.display = 'none';
+                mensajeExitoElement.textContent = `✅ Profesor ${nombre} ${pApellido} registrado con éxito.`;
+                opcionesPostRegistro.style.display = 'block';
+
+            } else {
+                mensajeElement.textContent = `❌ Error al registrar: ${res.mensaje}`;
+                mensajeElement.classList.add('error');
+                mensajeElement.style.display = 'block';
+            }
+        })
+        .catch(error => {
+            mensajeElement.textContent = '❌ Error de conexión con el servidor. Revisa la consola y el archivo agregarProfesor.php.';
+            mensajeElement.classList.add('error');
+            mensajeElement.style.display = 'block';
+            console.error('Error:', error);
+        });
+    }
+</script>
+
+</body>
+</html>

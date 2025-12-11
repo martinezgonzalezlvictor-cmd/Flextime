@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Nieve cayendo - Ejemplo</title>
+<style>
+  /* Reset y estilos base */
+  html,body {
+    height: 100%;
+    margin: 0;
+  }
+  body {
+    font-family: system-ui, Arial, sans-serif;
+    background: linear-gradient(#0b2447, #143659); /* fondo azul oscuro */
+    color: #fff;
+    overflow: hidden; /* evita scroll por el canvas */
+  }
+
+  /* El canvas cubre toda la página */
+  #snow-canvas {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none; /* deja click a elementos debajo */
+    z-index: 9999;
+  }
+
+  /* Contenido de ejemplo para que veas que la nieve queda encima */
+  .content {
+    position: relative;
+    z-index: 1;
+    padding: 3rem;
+  }
+  h1 { margin:0 0 1rem 0; }
+</style>
+</head>
+<body>
+<canvas id="snow-canvas"></canvas>
+
+<div class="content">
+  <h1>Ejemplo: Copitos de nieve cayendo</h1>
+  <p>Contenido de la página debajo del efecto. El canvas usa pointer-events:none para no molestar.</p>
+</div>
+
+<script>
+/* CONFIGURACIÓN: modifica estas constantes para adaptar el efecto */
+const NUM_FLAKES = 140;        // cantidad de copos
+const COLOR = '255,255,255';   // color en formato R,G,B (se usa con alfa)
+const MIN_SIZE = 1.8;          // tamaño mínimo del copo (px)
+const MAX_SIZE = 5.5;          // tamaño máximo del copo (px)
+const MIN_SPEED = 0.5;         // velocidad mínima
+const MAX_SPEED = 2.2;         // velocidad máxima
+const WIND = 0.4;              // fuerza de viento horizontal (positivo = derecha)
+const USE_IMAGE = false;       // true si quieres usar una imagen PNG de copo en vez de círculo
+const IMAGE_SRC = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><text x="0" y="50" font-size="50">❄</text></svg>'; // pequeño SVG con ❄
+
+/* Inicialización del canvas */
+const canvas = document.getElementById('snow-canvas');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = innerWidth;
+let H = canvas.height = innerHeight;
+
+window.addEventListener('resize', () => {
+  W = canvas.width = innerWidth;
+  H = canvas.height = innerHeight;
+});
+
+/* Clase Flake */
+class Flake {
+  constructor() {
+    this.reset(true);
+  }
+
+  reset(initial=false) {
+    this.x = Math.random() * W;
+    this.y = initial ? Math.random() * H : -10 - Math.random()*50;
+    this.size = MIN_SIZE + Math.random() * (MAX_SIZE - MIN_SIZE);
+    // velocidad natural dependiente del tamaño (los grandes caen más rápido)
+    this.speed = MIN_SPEED + Math.random() * (MAX_SPEED - MIN_SPEED) + (this.size/6);
+    this.wind = (Math.random() - 0.5) * WIND * 2; // variación aleatoria de viento
+    this.angle = Math.random() * Math.PI * 2; // para oscilación lateral
+    this.swing = 0.5 + Math.random() * 1.5; // amplitud de oscilación
+    this.alpha = 0.4 + Math.random() * 0.6;
+  }
+
+  update(dt, globalWind=0) {
+    // dt es fracción de segundo ~ (ms / 16)
+    this.angle += 0.01 + Math.random()*0.02;
+    this.x += (this.wind + globalWind + Math.sin(this.angle) * 0.6) * dt * 60;
+    this.y += this.speed * dt * 60;
+    // si sale fuera, reiniciarlo arriba
+    if (this.y > H + 20 || this.x < -50 || this.x > W + 50) {
+      this.reset(false);
+      // balancea la reaparición horizontal según la dirección del viento
+      if (globalWind > 0) this.x = -10;
+      if (globalWind < 0) this.x = W + 10;
+    }
+  }
+
+  draw(ctx, img=null) {
+    ctx.save();
+    ctx.globalAlpha = this.alpha;
+    if (img) {
+      const s = this.size * 4; // escala de la imagen
+      ctx.drawImage(img, this.x - s/2, this.y - s/2, s, s);
+    } else {
+      // círculo simple (copito suave)
+      ctx.beginPath();
+      ctx.fillStyle = `rgba(${COLOR},1)`;
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+/* Crear copos */
+let flakes = [];
+for (let i=0; i<NUM_FLAKES; i++) flakes.push(new Flake());
+
+/* Si usas imagen de copo, cargarla */
+let flakeImg = null;
+if (USE_IMAGE) {
+  flakeImg = new Image();
+  flakeImg.src = IMAGE_SRC;
+}
+
+/* Animación */
+let last = performance.now();
+let globalWind = 0; // viento global que cambia con el tiempo
+function animate(now) {
+  const dt = Math.min(1, (now - last) / 1000); // delta en segundos (limitado)
+  last = now;
+
+  // efecto de viento suave que cambia con el tiempo
+  globalWind = Math.sin(now * 0.0004) * WIND;
+
+  // limpiar canvas (con algo de opacidad para efecto de estela si quieres)
+  ctx.clearRect(0,0,W,H);
+
+  // dibujo y actualización
+  for (let flake of flakes) {
+    flake.update(dt, globalWind);
+    flake.draw(ctx, flakeImg);
+  }
+
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+
+/* Opcional: pausa al cambiar pestaña para ahorrar CPU */
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    last = performance.now();
+  }
+});
+</script>
+</body>
+</html>

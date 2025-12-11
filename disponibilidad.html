@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>Gestión de Disponibilidad de Profesores</title>
+
+<style>
+:root {
+    --azul: #003366;
+    --verde: #4caf50;
+    --gris: #f5f5f5;
+    --blanco: #ffffff;
+    --disponible: #c8e6c9;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--gris);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    color: #222;
+}
+
+h1 {
+    color: var(--azul);
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+.section {
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    padding: 15px 20px;
+    margin-bottom: 25px;
+    width: 95%;
+    max-width: 900px;
+}
+
+label {
+    font-weight: 600;
+    display: block;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    color: var(--azul);
+}
+
+select, button {
+    padding: 10px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    font-size: 16px;
+    margin-bottom: 15px;
+}
+
+.schedule-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+}
+
+.schedule-table th, .schedule-table td {
+    border: 1px solid #ddd;
+    padding: 10px;
+    text-align: center;
+    transition: background-color 0.2s;
+    cursor: pointer;
+}
+
+.schedule-table th {
+    background-color: var(--azul);
+    color: var(--blanco);
+    font-weight: bold;
+}
+
+.schedule-table td:not(:first-child) {
+    background-color: var(--blanco);
+}
+
+.schedule-table td.available {
+    background-color: var(--disponible);
+    font-weight: bold;
+}
+
+.schedule-table td.time-col {
+    background-color: #f0f0f0;
+    font-weight: 600;
+    color: #555;
+    cursor: default;
+}
+
+.schedule-table td:not(.time-col):hover {
+    background-color: #e0e0e0;
+}
+
+.btn-group button {
+    margin-right: 10px;
+    width: 150px;
+}
+
+#saveBtn {
+    background-color: var(--verde);
+    color: var(--blanco);
+    border: none;
+}
+
+#saveBtn:hover {
+    background-color: #388e3c;
+}
+
+#clearBtn {
+    background-color: #f44336;
+    color: var(--blanco);
+    border: none;
+}
+
+#clearBtn:hover {
+    background-color: #d32f2f;
+}
+
+#status {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 5px;
+    background-color: #ffeb3b;
+    color: #333;
+    font-weight: 600;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Gestión de Disponibilidad</h1>
+
+<div class="section">
+    <h2>Selección y Tipo de Profesor</h2>
+
+    <label for="teacherSelect">Seleccionar Profesor:</label>
+    <select id="teacherSelect"></select>
+
+    <label for="tipoProfesor">Tipo de Contratación:</label>
+    <select id="tipoProfesor">
+        <option value="asignatura">Maestro de Asignatura (Selección manual)</option>
+        <option value="ptc">Profesor de Tiempo Completo (PTC - Todo disponible)</option>
+    </select>
+
+    <div id="status">Cargando profesores...</div>
+</div>
+
+<div class="section">
+    <h2>Horario de Disponibilidad</h2>
+    <p>Haz clic en las celdas para alternar la disponibilidad horaria del profesor.</p>
+
+    <table class="schedule-table">
+        <thead>
+            <tr>
+                <th>Hora</th>
+                <th>Lunes</th>
+                <th>Martes</th>
+                <th>Miércoles</th>
+                <th>Jueves</th>
+                <th>Viernes</th>
+            </tr>
+        </thead>
+        <tbody id="scheduleBody"></tbody>
+    </table>
+
+    <div class="btn-group" style="margin-top:20px;">
+        <button id="saveBtn">Guardar Disponibilidad</button>
+        <button id="clearBtn">Limpiar Todo</button>
+    </div>
+</div>
+
+<script>
+// ----------------- CONSTANTES -----------------
+const DAYS = ["Lunes","Martes","Miércoles","Jueves","Viernes"];
+const TIMES = [
+    "7:00-7:50","7:50-8:40","8:40-9:30",
+    "10:00-10:50","10:50-11:40","11:40-12:30",
+    "12:30-13:20","13:20-14:10","14:10-15:00"
+];
+
+let TEACHERS = [];
+let globalAvailabilityCache = {};
+
+const scheduleBody = document.getElementById("scheduleBody");
+const teacherSelect = document.getElementById("teacherSelect");
+const tipoProfesor = document.getElementById("tipoProfesor");
+const status = document.getElementById("status");
+let currentTeacherName = null;
+
+// ----------------- CARGA DE PROFESORES (CORREGIDO) -----------------
+async function fetchTeachers() {
+    try {
+        // CORRECCIÓN: Se usa el archivo 'consultarProfesores.php' y se espera la clave 'profesores'.
+        const response = await fetch("consultarProfesores.php"); 
+        const res = await response.json();
+
+        if (res.status === "ok" && res.profesores) {
+            TEACHERS = res.profesores;
+            populateTeacherSelect();
+        } else {
+            status.textContent = res.mensaje || "Error al cargar profesores.";
+        }
+    } catch (err) {
+        status.textContent = "Error de conexión con el servidor (verifica consultarProfesores.php).";
+    }
+}
+
+function populateTeacherSelect() {
+    teacherSelect.innerHTML = '<option value="">-- Seleccione un profesor --</option>';
+    TEACHERS.forEach(t => {
+        const op = document.createElement("option");
+        op.value = t.nombre;
+        op.textContent = t.nombre;
+        teacherSelect.appendChild(op);
+    });
+    status.textContent = "Seleccione un profesor.";
+}
+
+// ----------------- TABLA -----------------
+function generateScheduleTable() {
+    scheduleBody.innerHTML = "";
+    TIMES.forEach(time => {
+        const tr = document.createElement("tr");
+
+        const timeCell = document.createElement("td");
+        timeCell.textContent = time;
+        timeCell.className = "time-col";
+        tr.appendChild(timeCell);
+
+        DAYS.forEach(day => {
+            const td = document.createElement("td");
+            td.dataset.day = day;
+            td.dataset.time = time;
+            td.addEventListener("click", toggleAvailability);
+            tr.appendChild(td);
+        });
+
+        scheduleBody.appendChild(tr);
+    });
+}
+
+function toggleAvailability(e) {
+    if (!currentTeacherName) return alert("Selecciona un profesor.");
+    if (tipoProfesor.value === "ptc") return alert("Los PTC ya están disponibles en todo.");
+    e.target.classList.toggle("available");
+}
+
+// ----------------- CARGA DE DISPONIBILIDAD -----------------
+async function loadTeacherAvailability(name) {
+    if (!name) {
+        currentTeacherName = null;
+        tipoProfesor.value = "asignatura";
+        document.querySelectorAll("td.available").forEach(td => td.classList.remove("available"));
+        status.textContent = "Seleccione un profesor.";
+        return;
+    }
+
+    // Antes de cargar uno nuevo, guarda el estado del actual (si existe)
+    if (currentTeacherName) await saveCurrentTeacher(currentTeacherName, false);
+
+    currentTeacherName = name;
+    document.querySelectorAll("td.available").forEach(td => td.classList.remove("available"));
+
+    try {
+        // Usa disponibilidad_handler.php para la carga específica
+        const res = await fetch("disponibilidad_handler.php?nombre=" + encodeURIComponent(name));
+        const data = await res.json();
+
+        if (data.status === "ok") {
+            const info = data.data;
+            globalAvailabilityCache[name] = info;
+
+            // Establece el tipo de profesor
+            tipoProfesor.value = info.type || "asignatura";
+
+            if (info.type === "ptc") aplicarTipo(false); // No guardar al cargar
+            else {
+                // Aplica los slots de disponibilidad
+                (info.disponibilidad || []).forEach(slot => {
+                    const cell = document.querySelector(
+                        `td[data-day="${slot.day}"][data-time="${slot.time}"]`
+                    );
+                    if (cell) cell.classList.add("available");
+                });
+            }
+
+            status.textContent = "Editando disponibilidad de " + name;
+        } else {
+            // Si no hay datos (status ok, pero sin info), asume valores por defecto
+            tipoProfesor.value = "asignatura";
+            status.textContent = "Profesor nuevo o sin disponibilidad guardada.";
+        }
+    } catch (err) {
+        status.textContent = "Error cargando disponibilidad. Conexión fallida.";
+    }
+}
+
+// ----------------- TIPOS -----------------
+function aplicarTipo(guardar = true) {
+    if (!currentTeacherName) return;
+
+    const isPTC = tipoProfesor.value === "ptc";
+    const cells = document.querySelectorAll(".schedule-table td:not(.time-col)");
+
+    if (isPTC) {
+        cells.forEach(td => td.classList.add("available"));
+        status.textContent = "PTC: Todo marcado automáticamente.";
+    } else {
+        cells.forEach(td => td.classList.remove("available"));
+        const saved = globalAvailabilityCache[currentTeacherName]?.disponibilidad || [];
+        saved.forEach(slot => {
+            const cell = document.querySelector(
+                `td[data-day="${slot.day}"][data-time="${slot.time}"]`
+            );
+            if (cell) cell.classList.add("available");
+        });
+        status.textContent = "Asignatura: Selección manual.";
+    }
+
+    if (guardar) saveCurrentTeacher();
+}
+
+// ----------------- GUARDAR -----------------
+async function saveCurrentTeacher(name = currentTeacherName, show = true) {
+    if (!name) return;
+
+    const slots = [];
+    document.querySelectorAll("td.available").forEach(td => {
+        if (td.dataset.day && td.dataset.time) {
+            slots.push({ day: td.dataset.day, time: td.dataset.time });
+        }
+    });
+
+    const info = {
+        nombre: name,
+        type: tipoProfesor.value,
+        disponibilidad: slots
+    };
+
+    globalAvailabilityCache[name] = info;
+
+    try {
+        const r = await fetch("disponibilidad_handler.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(info)
+        });
+
+        const res = await r.json();
+        if (show) {
+            status.textContent = res.status === "ok"
+                ? "Disponibilidad guardada con éxito."
+                : `Error guardando: ${res.mensaje}`;
+        }
+    } catch (err) {
+        if (show) status.textContent = "Error de conexión al guardar.";
+    }
+}
+
+// ----------------- EVENTOS -----------------
+document.addEventListener("DOMContentLoaded", () => {
+    generateScheduleTable();
+    // Inicia la carga de profesores
+    fetchTeachers(); 
+});
+
+document.getElementById("saveBtn").addEventListener("click", () => {
+    if (!currentTeacherName) return alert("Selecciona un profesor.");
+    saveCurrentTeacher(currentTeacherName, true);
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+    if (!currentTeacherName) return alert("Selecciona un profesor.");
+    if (confirm("¿Limpiar toda la disponibilidad para este profesor?")) {
+        document.querySelectorAll("td.available").forEach(td => td.classList.remove("available"));
+        tipoProfesor.value = "asignatura";
+        saveCurrentTeacher();
+    }
+});
+
+teacherSelect.addEventListener("change", () => {
+    loadTeacherAvailability(teacherSelect.value);
+});
+
+tipoProfesor.addEventListener("change", () => aplicarTipo(true));
+
+</script>
+
+</body>
+</html>

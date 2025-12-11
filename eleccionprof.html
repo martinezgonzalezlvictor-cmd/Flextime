@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organizador de Aulas</title>
+  <style>
+    /* Estilos CSS */
+   body {
+        margin: 0;
+        font-family: "Segoe UI", Arial, sans-serif;
+        background-color: #1e1e1e;
+    }
+    .boton-cerrar {
+        background-color: #d32f2f;
+        color: white;
+        border: none;
+        width: 30px;
+        height: 30px;
+        cursor: pointer;
+        border-radius: 50%;
+        font-size: 16px;
+        font-weight: bold;
+        transition: background-color 0.2s;
+    }
+    .boton-cerrar:hover { background-color: #c62828; }
+    select { padding:8px; border-radius:6px; border:1px solid #ccc; font-size:14px; }
+    .ventana {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        background-color: #003366;
+        border-top: 3px solid #1b5e20;
+    }
+    .barra-superior {
+        background-color: #003366;
+        color: white;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 10px;
+        font-size: 14px;
+        border-bottom: 1px solid #003366;
+    }
+    .contenido { display: flex; flex: 1; }
+    .panel-izquierdo {
+        background-color: #003366;
+        width: 220px; /* Un poco más ancho para la info */
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        overflow-y: auto;
+    }
+    .profesor {
+        background-color: #d3d3d3;
+        border-radius: 8px;
+        text-align: center;
+        cursor: pointer; 
+        font-weight: 600;
+        transition: background-color 0.3s;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px; /* Espacio entre nombre y materias */
+    }
+    .profesor:hover { background-color: #c0c0c0; }
+    .profesor img {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        margin-bottom: 5px;
+        border: 2px solid #999;
+        background-color: white;
+    }
+    .profesor span {
+        font-size: 1em;
+        font-weight: bold;
+    }
+    .profesor small {
+        font-size: 0.8em;
+        color: #555;
+        font-weight: 400;
+    }
+    .area-aula {
+        background-color: white;
+        flex: 1;
+        padding: 20px;
+        border-top-left-radius: 10px;
+        box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
+        position: relative;
+        overflow: auto;
+    }
+    .titulo { 
+        font-weight: bold;
+        margin-bottom: 10px;
+        display: flex; 
+        gap: 15px;
+        flex-wrap: wrap;
+        align-items: center;
+        border-bottom: 2px solid #ddd;
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+    }
+    .titulo select { padding: 3px; border-radius: 5px; border: 1px solid #ccc; }
+    .cuadro {
+        background-color: #e0e0e0;
+        padding: 15px;
+        border-radius: 8px;
+        margin: 15px 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-weight: 500;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        position: relative; 
+    }
+    .cuadro-cabecera {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 1.1em;
+        font-weight: 700;
+        color: #003366;
+    }
+    .cuadro img {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        border: 2px solid #777;
+    }
+    .cuadro-filtros {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        padding: 5px 0;
+        border-bottom: 1px solid #ccc;
+    }
+    .cuadro-filtros label { font-weight: 400; }
+    .cuadro-filtros select { padding: 5px; font-size: 13px; width: auto; }
+    .materias {
+        background-color: #f5f5f5;
+        padding: 10px;
+        border-radius: 6px;
+    }
+    .materias label { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+    .btn-eliminar {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background-color: #f44336;
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 25px;
+        height: 25px;
+        line-height: 1;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 14px;
+        transition: background-color 0.3s;
+    }
+    .btn-eliminar:hover { background-color: #d32f2f; }
+    .btn-guardar {
+        align-self: flex-end;
+        background-color: #388e3c;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+    .btn-guardar:hover { background-color: #2e7d32; }
+    .mensaje-carga {
+        color: white;
+        padding: 10px;
+        font-weight: 500;
+        text-align: center;
+    }
+</style>
+</head>
+<body>
+  <div class="ventana">
+    <div class="barra-superior">
+      <div>Archivo | Configuración | ?</div>
+      <button class="boton-cerrar" onclick="window.location.href='paginap.html'">X</button> 
+    </div>
+
+    <div class="contenido">
+              <div class="panel-izquierdo" id="panelIzquierdo">
+        <div class="mensaje-carga">Cargando profesores.</div>
+      </div>
+        <div class="area-aula" id="areaAula">
+            <div class="titulo">
+                <span>FILTRAR ASIGNACIONES:</span>
+                <label>CARRERA: 
+                    <select id="selectCarrera">
+                        </select>
+                </label>
+                <label>GRUPO: 
+                    <select id="selectGrupo">
+                        </select>
+                </label>
+                <label>CUATRIMESTRE:
+                    <select id="selectCuatrimestre">
+                        </select>
+                </label>
+            </div>
+            </div>
+    </div>
+  </div>
+
+  <script>
+    // --- VARIABLES GLOBALES ---
+    let profesoresData = []; // Lista de profesores cargada del servidor
+    let asignacionesGuardadas = JSON.parse(localStorage.getItem('asignacionesFlexTime') || '{}'); // Carga desde LocalStorage
+
+    const panelIzquierdo = document.getElementById("panelIzquierdo");
+    const areaAula = document.getElementById("areaAula");
+    const selectCarrera = document.getElementById("selectCarrera");
+    const selectGrupo = document.getElementById("selectGrupo");
+    const selectCuatrimestre = document.getElementById("selectCuatrimestre");
+
+    // Opciones EXPANDIDAS para generar los selectores (Simulación de la Base de Datos)
+    const CARRERA_OPTIONS = [
+        {val: 'TIDEM', text: 'TIDEM'}, {val: 'TICS', text: 'TICS'}, {val: 'DSM', text: 'DSM'}, 
+        {val: 'GAT', text: 'GAT'}, {val: 'IE', text: 'IE'}, {val: 'IGE', text: 'IGE'}, 
+        {val: 'ITI', text: 'ITI'}, {val: 'MEC', text: 'MEC'}, {val: 'LOG', text: 'LOG'},
+        {val: 'TSU', text: 'TSU'}, {val: 'MKT', text: 'MKT'}, {val: 'ADM', text: 'ADM'}
+    ];
+    const GRUPO_OPTIONS = [
+        {val: 'A', text: 'A'}, {val: 'B', text: 'B'}, {val: 'C', text: 'C'}, 
+        {val: 'D', text: 'D'}, {val: 'E', text: 'E'}, {val: 'F', text: 'F'}, 
+        {val: 'G', text: 'G'}, {val: 'H', text: 'H'}
+    ];
+    const CUATRIMESTRE_OPTIONS = [
+        {val: '1°', text: '1°'}, {val: '2°', text: '2°'}, {val: '3°', text: '3°'}, 
+        {val: '4°', text: '4°'}, {val: '5°', text: '5°'}, {val: '6°', text: '6°'},
+        {val: '7°', text: '7°'}, {val: '8°', text: '8°'}, {val: '9°', text: '9°'}, 
+        {val: '10°', text: '10°'}, {val: '11°', text: '11°'}, {val: '12°', text: '12°'}
+    ];
+
+    // --- FUNCIONES DE UTILIDAD ---
+
+    // Función para llenar un selector dado un array de opciones y un valor por defecto
+    function fillSelect(selectElement, optionsArray, defaultValue) {
+        selectElement.innerHTML = ''; // Limpiar opciones existentes
+        optionsArray.forEach(o => {
+            const option = document.createElement('option');
+            option.value = o.val;
+            option.textContent = o.text;
+            if (o.val === defaultValue) {
+                option.selected = true;
+            }
+            selectElement.appendChild(option);
+        });
+    }
+
+    // Llenar los selectores de filtro principales (los del div .titulo)
+    function fillTopFilters() {
+        fillSelect(selectCarrera, CARRERA_OPTIONS, 'TIDEM'); // TIDEM como default
+        fillSelect(selectGrupo, GRUPO_OPTIONS, 'B'); // B como default
+        fillSelect(selectCuatrimestre, CUATRIMESTRE_OPTIONS, '4°'); // 4° como default
+    }
+
+    // Genera la clave de FILTRO (Carrera_Grupo_Cuatrimestre)
+    function generarClave() {
+      return `${selectCarrera.value}_${selectGrupo.value}_${selectCuatrimestre.value}`;
+    }
+
+    // Genera el HTML de las opciones de un selector (usado para selectores internos)
+    function generarSelectHtml(options, selectedValue, className) {
+        return `<select class="${className}">` +
+            options.map(o => 
+                `<option value="${o.val}" ${o.val === selectedValue ? 'selected' : ''}>${o.text}</option>`
+            ).join('') +
+            `</select>`;
+    }
+
+    function obtenerDatosProfesor(nombre) {
+      return profesoresData.find(p => p.nombre === nombre);
+    }
+    
+    // --- LÓGICA DE ASIGNACIÓN Y RENDERIZADO ---
+
+    // Guarda TODAS las asignaciones visibles en la pantalla en el objeto global y localStorage
+    function guardarAsignacionesActuales() {
+      const claveFiltro = generarClave();
+      const fichas = areaAula.querySelectorAll(".cuadro");
+      let asignacionesParaClave = [];
+
+      fichas.forEach(ficha => {
+        const nombre = ficha.querySelector(".prof-name").textContent.trim();
+        
+        // Obtiene los valores de los selectores internos del cuadro
+        const carrera = ficha.querySelector(".select-carrera").value;
+        const grupo = ficha.querySelector(".select-grupo").value;
+        const cuatrimestre = ficha.querySelector(".select-cuatrimestre").value;
+
+        const seleccionadas = [...ficha.querySelectorAll("input:checked")].map(c => c.value);
+
+        if (seleccionadas.length > 0) { 
+            asignacionesParaClave.push({ 
+                nombre: nombre, 
+                // **IMPORTANTE**: Estos campos guardan los datos completos para el filtrado en horario_asignacion.html
+                carrera: carrera,
+                grupo: grupo,
+                cuatrimestre: cuatrimestre,
+                seleccionadas: seleccionadas 
+            });
+        }
+      });
+
+    // Reemplaza SOLAMENTE las asignaciones de la clave actual (filtro)
+    asignacionesGuardadas[claveFiltro] = asignacionesParaClave;
+    localStorage.setItem('asignacionesFlexTime', JSON.stringify(asignacionesGuardadas));
+    }
+
+    // Crea la ficha de asignación del profesor
+    function crearFichaProfesor(nombre, asignacion = null) {
+      const profData = obtenerDatosProfesor(nombre);
+      if (!profData) return;
+
+        const clave = generarClave();
+        // Evita duplicados en el mismo contexto de filtro
+        if (document.querySelector(`[data-profesor="${nombre.replace(/\s/g, '-')}-${clave}"]`)) return;
+
+        // Establece los valores por defecto o los guardados
+        const defaultCarrera = asignacion ? asignacion.carrera : selectCarrera.value;
+        const defaultGrupo = asignacion ? asignacion.grupo : selectGrupo.value;
+        const defaultCuatrimestre = asignacion ? asignacion.cuatrimestre : selectCuatrimestre.value;
+        const defaultMaterias = asignacion ? asignacion.seleccionadas : [];
+
+      const nuevo = document.createElement("div");
+      nuevo.classList.add("cuadro");
+        // ID único que incluye el contexto de filtro para evitar duplicados en la vista actual
+      nuevo.setAttribute('data-profesor', `${nombre.replace(/\s/g, '-')}-${clave}`); 
+
+      nuevo.innerHTML = `
+        <button class="btn-eliminar">X</button>
+        <div class="cuadro-cabecera">
+          <img src="${profData.img || 'placeholder.png'}" alt="Profesor">
+          <span class="prof-name">${nombre}</span>
+        </div>
+
+        <div class="cuadro-filtros">
+            <label>Carrera: ${generarSelectHtml(CARRERA_OPTIONS, defaultCarrera, 'select-carrera')}</label>
+            <label>Grupo: ${generarSelectHtml(GRUPO_OPTIONS, defaultGrupo, 'select-grupo')}</label>
+            <label>Cuatr.: ${generarSelectHtml(CUATRIMESTRE_OPTIONS, defaultCuatrimestre, 'select-cuatrimestre')}</label>
+        </div>
+
+        <div class="materias">
+          <strong>Materias a Impartir:</strong><br>
+          ${profData.materias.map(m => `
+            <label><input type="checkbox" value="${m}" ${defaultMaterias.includes(m) ? 'checked' : ''} onchange="guardarAsignacionesActuales()"> ${m}</label>
+          `).join("")}
+        </div>
+        <button class="btn-guardar">Guardar Asignación</button>
+      `;
+        
+        // Escuchadores de eventos para los nuevos selectores internos
+        nuevo.querySelectorAll('select').forEach(sel => {
+            sel.addEventListener('change', guardarAsignacionesActuales);
+        });
+
+      nuevo.querySelector(".btn-guardar").addEventListener("click", () => {
+        guardarAsignacionesActuales();
+        alert(`✅ Asignación guardada para ${nombre}.`);
+      });
+
+      nuevo.querySelector(".btn-eliminar").addEventListener("click", () => {
+        nuevo.remove();
+        guardarAsignacionesActuales();
+        cargarAsignaciones(); // Recarga para verificar si el filtro se queda vacío
+      });
+
+      areaAula.appendChild(nuevo);
+    }
+
+    // Carga las asignaciones guardadas para la combinación de filtros actual
+    function cargarAsignaciones() {
+        // 1. Limpiar el área actual
+        areaAula.querySelectorAll(".cuadro").forEach(ficha => ficha.remove());
+        document.getElementById('mensajeFiltro')?.remove(); // Quita el mensaje de vacío
+
+        // 2. Determinar la clave de filtro actual
+        const claveFiltro = generarClave(); 
+        const asignaciones = asignacionesGuardadas[claveFiltro] || [];
+        
+        // 3. Renderizar solo las asignaciones que coincidan con el filtro
+        asignaciones.forEach(a => crearFichaProfesor(a.nombre, a));
+
+        // 4. Mostrar mensaje si no hay nada
+        if (asignaciones.length === 0) {
+            areaAula.insertAdjacentHTML('beforeend', '<div id="mensajeFiltro" style="margin-top:20px; color:#555; font-size:1.1em; font-style:italic;">No hay asignaciones para este grupo/carrera. Clic en un profesor para empezar.</div>');
+        }
+    }
+
+    // Muestra el nombre y las materias/carreras en el panel izquierdo
+    function renderizarProfesores() {
+      panelIzquierdo.innerHTML = ''; 
+        
+      if (profesoresData.length === 0) {
+          panelIzquierdo.innerHTML = `<div class="mensaje-carga" style="color:#ffcc00;">
+              ⚠️ No hay profesores disponibles o hubo un error en el servidor.
+          </div>`;
+          return;
+      }
+      
+      profesoresData.forEach(profData => {
+        const profDiv = document.createElement('div');
+        profDiv.classList.add('profesor');
+        
+        // Mostrar la lista de materias (carreras/asignaturas) debajo del nombre
+        const materiasHtml = profData.materias.length > 0
+            ? `<small style="font-weight:400; color:#555;">${profData.materias.join(', ')}</small>`
+            : '<small style="font-weight:400; color:#888;">Sin materias asignadas</small>';
+            
+        profDiv.innerHTML = `
+            <img src="${profData.img || 'placeholder.png'}" alt="Usuario">
+            <span>${profData.nombre}</span>
+            ${materiasHtml} 
+        `;
+        
+        profDiv.addEventListener("click", () => {
+          // Al hacer click, crea la ficha con el contexto de filtro actual
+          crearFichaProfesor(profData.nombre);
+          // Guarda inmediatamente para asegurar que se cree la entrada en el objeto
+          guardarAsignacionesActuales(); 
+        });
+
+        panelIzquierdo.appendChild(profDiv);
+      });
+    }
+
+    // Manejo de la carga de datos del servidor
+    async function cargarProfesores() {
+      try {
+        panelIzquierdo.innerHTML = '<div class="mensaje-carga">Cargando profesores...</div>';
+        
+        const response = await fetch("obtenerProfesores.php");
+        
+        if (!response.ok) {
+          throw new Error(`Error de red: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        if (Array.isArray(data)) {
+            profesoresData = data; 
+        } else {
+            console.error("Error: La respuesta del servidor no es un array de profesores.", data);
+            profesoresData = [];
+        }
+
+        // Muestra la lista de profesores
+        renderizarProfesores();
+        
+        // Carga las asignaciones guardadas para el filtro inicial
+        cargarAsignaciones();
+
+      } catch (error) {
+        console.error("Error al cargar los profesores:", error);
+        // Muestra un mensaje de error claro en el panel
+        panelIzquierdo.innerHTML = `<div class="mensaje-carga" style="color:#ffcc00;">
+            ❌ Error de carga. <br>Revisa 'obtenerProfesores.php'.
+        </div>`;
+      }
+    }
+    
+    // --- MANEJO DE EVENTOS ---
+    
+    // Función para manejar el cambio en los selectores de filtro
+    function handleSelectChange() {
+        // Al cambiar el filtro, primero guarda el estado actual de los cuadros visibles
+        guardarAsignacionesActuales(); 
+        // Luego recarga la vista para mostrar las asignaciones del nuevo filtro
+        cargarAsignaciones();
+    }
+
+    selectCarrera.addEventListener('change', handleSelectChange);
+    selectGrupo.addEventListener('change', handleSelectChange);
+    selectCuatrimestre.addEventListener('change', handleSelectChange);
+
+    // Inicia la aplicación
+    function initializeApp() {
+        fillTopFilters();
+        cargarProfesores();
+    }
+
+    initializeApp();
+</script>
+</body>
+</html>
+Haz que se vea mejor ahi sin cambiar el codigo funcional que ya funciona todo con la base de datos

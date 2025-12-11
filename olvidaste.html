@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recuperar Contraseña</title>
+  <style>
+    body {
+      background-color: #003366;
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .recuperar-container {
+      background-color: #003366;
+      color: white;
+      text-align: center;
+      width: 350px;
+    }
+
+    h2 {
+      margin-bottom: 30px;
+    }
+
+    label {
+      display: block;
+      text-align: left;
+      margin-left: 25px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    input {
+      width: 85%;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      background-color: #eaf0ff;
+      font-size: 16px;
+    }
+
+    button {
+      width: 90%;
+      padding: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: 15px;
+    }
+
+    .btn-recuperar {
+      background: linear-gradient(to right, #009970, #00b383);
+      color: white;
+    }
+
+    .btn-recuperar:hover {
+      opacity: 0.9;
+    }
+
+    .mensaje {
+      margin-top: 10px;
+      display: none;
+      font-weight: bold;
+    }
+
+    .exito {
+      color: #00ff99;
+    }
+
+    .error {
+      color: #ff9999;
+    }
+
+    a {
+      color: #00b383;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="recuperar-container">
+    <h2>Recuperar Contraseña</h2>
+
+    <label for="correo">Correo electrónico</label>
+    <input type="email" id="correo" placeholder="Ingresa tu correo">
+
+    <button class="btn-recuperar" onclick="recuperar()">Enviar</button>
+
+    <p id="mensaje" class="mensaje"></p>
+
+    <p><a href="login.html">Volver al inicio de sesión</a></p>
+  </div>
+
+  <script>
+    function recuperar() {
+      const correo = document.getElementById("correo").value.trim();
+      const mensaje = document.getElementById("mensaje");
+      const correoGuardado = localStorage.getItem("correoRegistrado");
+      const passwordGuardado = localStorage.getItem("passwordRegistrado");
+
+      if (correo === "") {
+        mensaje.textContent = "⚠️ Ingresa tu correo electrónico.";
+        mensaje.className = "mensaje error";
+        mensaje.style.display = "block";
+        return;
+      }
+
+      if (correo === correoGuardado) {
+        mensaje.textContent = `✅ Correo verificado. Tu contraseña registrada es: "${passwordGuardado}".`;
+        mensaje.className = "mensaje exito";
+        mensaje.style.display = "block";
+      } else {
+        mensaje.textContent = "❌ No se encontró ninguna cuenta con ese correo.";
+        mensaje.className = "mensaje error";
+        mensaje.style.display = "block";
+      }
+    }
+  </script>
+
+</body>
+</html>

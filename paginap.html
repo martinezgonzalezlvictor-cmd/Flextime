@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Página FlexTime</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background-color: #f2f2f2;
+      color: #333;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+#fondoLiebre {
+  position: absolute;
+  inset: 0;
+  background: url("liebre.png") center center no-repeat;
+  background-size: 320px;
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+    .cerrar-sesion-btn {
+      background: none;
+      border: none;
+      color: white;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      margin-right: 10px;
+      font-size: 14px;
+    }
+
+    .cerrar-sesion-btn:hover {
+      color: #ffcc00;
+    }
+
+    /* Barra de navegación */
+    .barra-navegacion {
+      background-color: #003366;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    }
+
+    .barra-navegacion h1 {
+      margin: 0;
+      font-size: 1.5em;
+    }
+
+    .menu {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      align-items: center;
+    }
+
+    .menu a {
+      text-decoration: none;
+      color: white;
+      font-weight: 500;
+      margin-left: 20px;
+      transition: color 0.3s ease;
+    }
+
+    .menu a:hover {
+      color: #ffcc00;
+    }
+
+    /* Botones de menú */
+    .menu-btn, .config-btn {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    /* Menú lateral */
+    .menu-lateral {
+      position: fixed;
+      top: 0;
+      left: -250px;
+      width: 250px;
+      height: 100%;
+      background-color: #f6f6fb;
+      box-shadow: 2px 0 8px rgba(0,0,0,0.3);
+      transition: left 0.3s ease;
+      border-radius: 0 10px 10px 0;
+      z-index: 1000;
+    }
+
+    .menu-lateral.activo {
+      left: 0;
+    }
+
+    .menu-lateral ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      margin-top: 60px;
+    }
+
+    .menu-lateral li {
+      padding: 15px 20px;
+      border-bottom: 1px solid #ddd;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    .menu-lateral li:hover {
+      background-color: #e9ecf6;
+    }
+
+    .menu-lateral a {
+      text-decoration: none;
+      color: #003366;
+      font-weight: 500;
+      display: block;
+      width: 100%;
+    }
+
+    /* Overlay para cerrar el menú lateral */
+    #overlay.activo {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 999;
+      display: block;
+    }
+    #overlay:not(.activo) {
+      display: none;
+    }
+
+    /* Menú de configuración (3 puntos) */
+    .config-menu {
+      position: absolute;
+      top: 50px;
+      right: 20px;
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      display: none;
+      flex-direction: column;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      z-index: 1000;
+    }
+
+    .config-menu button {
+      background: none;
+      border: none;
+      padding: 10px 20px;
+      text-align: left;
+      cursor: pointer;
+      color: #003366;
+      font-weight: 500;
+    }
+
+    .config-menu button:hover {
+      background-color: #e9ecf6;
+    }
+
+    /* Contenido principal */
+    .contenido {
+      padding: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+      text-align: left;
+    }
+
+    .texto {
+      max-width: 500px;
+    }
+
+    .texto h2 {
+      color: #003366;
+    }
+
+    .texto p {
+      color: #333;
+      line-height: 1.6;
+    }
+
+    .imagen {
+      flex-shrink: 0;
+    }
+
+    .imagen img {
+      width: 320px;
+      height: auto;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    footer {
+      background-color: #003366;
+      color: white;
+      text-align: center;
+      padding: 10px 0;
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      z-index: 500;
+    }
+
+    /* Perfil (modo modal) */
+    .perfil {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      color: #fff;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      z-index: 2000;
+    }
+
+    .perfil.activo {
+      display: flex;
+    }
+
+    .perfil-contenido {
+      background: #1f1f1f;
+      padding: 20px;
+      border-radius: 12px;
+      width: 320px;
+      text-align: center;
+    }
+
+    .perfil img {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      object-fit: cover;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .campo {
+      margin: 10px 0;
+      text-align: left;
+    }
+
+    .campo label {
+      font-size: 13px;
+      color: #aaa;
+    }
+
+    .campo input {
+      width: 100%;
+      padding: 8px;
+      background: none;
+      border: none;
+      border-bottom: 1px solid #444;
+      color: #fff;
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+
+    .guardar-btn {
+      background: #2b6ef6;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      margin-top: 15px;
+      cursor: pointer;
+    }
+
+    .guardar-btn:hover {
+      background: #1d4ed8;
+    }
+
+    .cerrar-btn {
+      background: none;
+      color: #ff5555;
+      border: none;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    .mensaje {
+      color: #4ade80;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+    
+
+    /* Imagen centrada (marca de agua) */
+    main {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #ffffff;
+      position: relative;
+      padding-bottom: 50px;
+    }
+
+    #marcaAgua {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      opacity: 0.15;
+    }
+
+    #marcaAgua img {
+      width: 350px;
+      height: auto;
+    }
+
+    .barra-imagen-superior {
+  width: 100%;
+  height: 120px;
+  background: url("logouts.png") center center no-repeat;
+  background-size: contain;
+  background-color: #ffffff;
+}
+
+  </style>
+</head>
+<body>
+
+<div class="barra-imagen-superior"></div>
+
+
+  <nav class="barra-navegacion">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <button class="menu-btn" onclick="toggleMenu()">☰</button>
+      <h1>FlexTime</h1>
+    </div>
+    <div style="position:relative;">
+      <a href="login.html" class="cerrar-sesion-btn">Cerrar sesión</a>
+      <button class="config-btn" onclick="toggleConfig()">⋮</button>
+
+      <div class="config-menu" id="configMenu">
+        <button onclick="abrirPerfil()">Cuenta</button>
+      </div>
+    </div>
+  </nav>
+
+  <div id="overlay"></div>
+
+  <div class="menu-lateral" id="menuLateral">
+    <ul>
+      <li><a href="registroProfesor.html">Agregar Profesores</a></li>
+      <li><a href="horario_asignacion.html">Creacion de horarios</a></li>
+      <li><a href="disponibilidad.html">Disponibilidad de profesores</a></li>
+      <li><a href="eleccionprof.html">Clases</a></li>
+      <li><a href="admin_profesores.html">Administrar Profesores</a></li>
+      <li><a href="admin_usuarios.html">Administrar Usuarios</a></li>
+    </ul>
+  </div>
+
+<main>
+  <div id="fondoLiebre"></div>
+
+  <div id="marcaAgua">
+    <img src="liebre.png" alt="Logo UTSOE">
+  </div>
+</main>
+
+
+  <div class="perfil" id="perfil">
+    <div class="perfil-contenido">
+      <h2>Mi Perfil</h2>
+      <img src="placeholder.png" alt="Foto de Perfil" id="fotoPerfil">
+      <input type="file" id="cambiarFoto" accept="image/*" style="display: none;">
+
+      <div class="campo">
+        <label for="nombre">Nombre Completo</label>
+        <input type="text" id="nombre" value="">
+      </div>
+      <div class="campo">
+        <label for="info">Información Extra</label>
+        <input type="text" id="info" value="">
+      </div>
+      <div class="campo">
+        <label for="telefono">Teléfono</label>
+        <input type="text" id="telefono" value="">
+      </div>
+
+      <p id="mensaje" class="mensaje"></p>
+
+      <button class="guardar-btn" onclick="guardarCambios()">Guardar Cambios</button>
+      <button class="cerrar-btn" onclick="cerrarPerfil()">Cerrar</button>
+    </div>
+  </div>
+
+  <footer>
+    &copy; 2025 Mi Sitio Web - Todos los derechos reservados
+  </footer>
+
+  <script>
+    // ------------------- Funciones de la Interfaz -------------------
+
+    // Función para abrir/cerrar el menú lateral y el overlay
+    function toggleMenu() {
+      const menu = document.getElementById("menuLateral");
+      const overlay = document.getElementById("overlay");
+      menu.classList.toggle("activo");
+      overlay.classList.toggle("activo");
+    }
+
+    // Función para abrir/cerrar el menú de configuración (tres puntos)
+    function toggleConfig() {
+      const menu = document.getElementById("configMenu");
+      menu.style.display = menu.style.display === "flex" ? "none" : "flex";
+    }
+
+    // Función para abrir el modal de perfil
+    function abrirPerfil() {
+      document.getElementById("perfil").classList.add("activo");
+      document.getElementById("configMenu").style.display = "none";
+    }
+
+    // Función para cerrar el modal de perfil
+    function cerrarPerfil() {
+      document.getElementById("perfil").classList.remove("activo");
+    }
+
+    // ------------------- Lógica de Perfil (LocalStorage) -------------------
+
+    // Imagen de perfil (Permite hacer clic en la imagen para abrir el selector de archivos)
+    const foto = document.getElementById("fotoPerfil");
+    const cambiarFoto = document.getElementById("cambiarFoto");
+    if (foto && cambiarFoto) {
+      foto.onclick = () => cambiarFoto.click();
+      cambiarFoto.onchange = e => {
+        const file = e.target.files[0];
+        if (file) foto.src = URL.createObjectURL(file);
+      };
+    }
+
+    // Guardar cambios en LocalStorage
+    function guardarCambios() {
+      const nombre = document.getElementById("nombre").value;
+      const info = document.getElementById("info").value;
+      const telefono = document.getElementById("telefono").value;
+      const fotoPerfil = document.getElementById("fotoPerfil").src;
+
+      localStorage.setItem("nombre", nombre);
+      localStorage.setItem("info", info);
+      localStorage.setItem("telefono", telefono);
+      localStorage.setItem("fotoPerfil", fotoPerfil);
+
+      const mensajeElement = document.getElementById("mensaje");
+      mensajeElement.textContent = "✅ Cambios guardados correctamente.";
+      setTimeout(() => mensajeElement.textContent = "", 2000);
+    }
+
+    // Cargar datos guardados de LocalStorage
+    window.onload = () => {
+      const nombreEl = document.getElementById("nombre");
+      const infoEl = document.getElementById("info");
+      const telefonoEl = document.getElementById("telefono");
+      const fotoEl = document.getElementById("fotoPerfil");
+
+      if (localStorage.getItem("nombre") && nombreEl) nombreEl.value = localStorage.getItem("nombre");
+      if (localStorage.getItem("info") && infoEl) infoEl.value = localStorage.getItem("info");
+      if (localStorage.getItem("telefono") && telefonoEl) telefonoEl.value = localStorage.getItem("telefono");
+      if (localStorage.getItem("fotoPerfil") && fotoEl) {
+        fotoEl.src = localStorage.getItem("fotoPerfil");
+      } else if (fotoEl) {
+        fotoEl.src = "https://via.placeholder.com/120";
+      }
+    };
+
+    // ------------------- Cierre de Menú al Click Fuera -------------------
+
+    document.addEventListener("click", function(e) {
+      const menu = document.getElementById("menuLateral");
+      const overlay = document.getElementById("overlay");
+      const menuBtn = document.querySelector(".menu-btn");
+
+      if (menu && menu.classList.contains("activo")
+          && !menu.contains(e.target)
+          && !menuBtn.contains(e.target)) {
+        menu.classList.remove("activo");
+        overlay.classList.remove("activo");
+      }
+    });
+  </script>
+
+</body>
+</html>

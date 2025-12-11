@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>FlexTime - Asignación y Disponibilidad</title>
+  <style>
+    /* ------------------------------------------------------------------ */
+    /* PALETA DE COLORES MEJORADA */
+    /* ------------------------------------------------------------------ */
+    :root {
+        --color-primario: #004d99; /* Azul fuerte para acento y cabeceras */
+        --color-secundario: #4CAF50; /* Verde brillante para acciones/éxito */
+        --color-peligro: #E53935; /* Rojo para conflictos */
+        --color-fondo: #f0f4f8; /* Gris azulado suave para el fondo */
+        --color-tarjeta: #ffffff; /* Fondo de tarjetas/paneles */
+        --color-disponible: #e8f5e9; /* Verde muy claro para disponibilidad */
+        --color-celda: #ffffff;
+        --color-texto-oscuro: #263238;
+        --sombra-suave: 0 4px 12px rgba(0, 0, 0, 0.1);
+        --sombra-media: 0 6px 15px rgba(0, 0, 0, 0.15);
+        --accent: var(--color-primario);
+        --bg: var(--color-fondo);
+        --cell: var(--color-celda);
+        --conflict: var(--color-peligro);
+        --available: var(--color-disponible);
+    }
+    
+    /* ------------------------------------------------------------------ */
+    /* BOTÓN DE CERRAR */
+    /* ------------------------------------------------------------------ */
+    .close-btn {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: var(--color-primario);
+        color: #fff;
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+        padding: 8px 14px;
+        border-radius: 50%;
+        cursor: pointer;
+        z-index: 100;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        transition: background 0.2s, transform 0.2s;
+    }
+    .close-btn:hover {
+        background: var(--color-peligro);
+        transform: scale(1.05);
+    }
+    
+    /* ------------------------------------------------------------------ */
+    /* DISEÑO BASE Y ESTRUCTURA */
+    /* ------------------------------------------------------------------ */
+    body {
+        margin: 0;
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--color-texto-oscuro);
+        display: flex;
+        min-height: 100vh;
+        gap: 20px;
+        padding: 20px;
+        box-sizing: border-box;
+    }
+    
+    /* ------------------------------------------------------------------ */
+    /* BARRA LATERAL (BLOQUES) */
+    /* ------------------------------------------------------------------ */
+    .sidebar {
+        width: 300px;
+        background: var(--color-tarjeta);
+        border-radius: 12px;
+        padding: 15px;
+        box-shadow: var(--sombra-suave);
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        height: fit-content; /* Se ajusta al contenido */
+        position: sticky;
+        top: 20px;
+    }
+    .sidebar h2 {
+        margin: 0 0 10px 0;
+        color: var(--color-primario);
+        font-size: 20px;
+        border-bottom: 2px solid #e0e0e0;
+        padding-bottom: 8px;
+    }
+    
+    /* Bloque arrastrable */
+    .block {
+        padding: 12px;
+        border-radius: 8px;
+        cursor: grab;
+        user-select: none;
+        border: none;
+        color: #fff;
+        font-weight: 600;
+        transition: transform 0.2s, box-shadow 0.2s;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        margin-bottom: 10px;
+    }
+    .block:hover { 
+        transform: scale(1.01); 
+        box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+    .block small { 
+        display: block; 
+        opacity: 0.95; 
+        margin-top: 4px; 
+        font-size: 11px; 
+        color: #f0f0f0; 
+        font-weight: 400;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* CONTROLES Y MAIN */
+    /* ------------------------------------------------------------------ */
+    .main { 
+        flex: 1; 
+        display: flex; 
+        flex-direction: column; 
+        gap: 20px; 
+    }
+    
+    .controls { 
+        display: flex; 
+        gap: 15px; 
+        align-items: center; 
+        flex-wrap: wrap; 
+        background: var(--color-tarjeta); 
+        padding: 15px; 
+        border-radius: 12px; 
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        border-left: 5px solid var(--color-secundario);
+    }
+    
+    .btn { 
+        background: var(--color-primario); 
+        color: #fff; 
+        border: none; 
+        padding: 10px 15px; 
+        border-radius: 8px; 
+        cursor: pointer; 
+        font-weight: 600; 
+        transition: background 0.2s, transform 0.2s;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .btn:hover { 
+        background: #005aae; 
+        transform: translateY(-1px);
+    }
+    .btn.secondary { 
+        background: #607d8b; /* Azul grisáceo para secundario */
+    }
+    .btn.secondary:hover {
+        background: #455a64;
+    }
+
+    /* Estilo de los selectores de filtro */
+    select { 
+        padding: 8px 12px; 
+        border-radius: 8px; 
+        border: 1px solid #c0c0c0; 
+        font-size: 15px; 
+        transition: border-color 0.2s, box-shadow 0.2s;
+        min-width: 120px;
+        background-color: #fff;
+    }
+    select:focus {
+        border-color: var(--color-primario);
+        box-shadow: 0 0 0 2px rgba(0, 77, 153, 0.2);
+    }
+    .controls label { 
+        font-weight: 600; 
+        color: var(--color-texto-oscuro); 
+        white-space: nowrap; 
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* TABLA DE HORARIO */
+    /* ------------------------------------------------------------------ */
+    .schedule-wrap {
+        background: var(--color-tarjeta);
+        border-radius: 12px;
+        padding: 15px;
+        box-shadow: var(--sombra-media);
+        overflow: auto;
+    }
+    table.schedule {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1000px; /* Ancho mínimo para mejor visualización */
+    }
+    table.schedule thead th {
+        background: var(--color-primario);
+        color: #fff;
+        padding: 12px;
+        text-align: center;
+        font-weight: 700;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        border: 1px solid #004080;
+    }
+    table.schedule thead th:first-child { 
+        background: #003366; 
+    } /* Color distinto para la columna de horas */
+    
+    table.schedule td, table.schedule th {
+        border: 1px solid #e0e0e0; /* Borde más suave */
+        vertical-align: top;
+        padding: 6px;
+        height: 80px; /* Un poco más de altura */
+        width: 14%;
+    }
+    td.cell { 
+        background: var(--cell); 
+        position: relative; 
+        transition: background 0.1s;
+    }
+    td.cell:hover {
+        background: #fafafa;
+    }
+    
+    td.cell .slot-time {
+        position: absolute;
+        top: 4px;
+        left: 6px;
+        font-size: 10px;
+        color: #777;
+        font-style: italic;
+    }
+    
+    td.available { 
+        background: var(--available) !important; 
+    }
+    
+    /* Bloque colocado en la tabla */
+    .schedule-block {
+        border-radius: 6px;
+        padding: 8px;
+        margin-top: 18px; /* Ajuste para evitar el slot-time */
+        display: flex;
+        flex-direction: column; /* Cambiado para mejor apilamiento */
+        align-items: flex-start;
+        gap: 4px;
+        border: 1px solid rgba(0,0,0,0.1);
+        cursor: grab;
+        color: #fff;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        transition: transform 0.1s;
+    }
+    .schedule-block strong { font-size: 1.1em; }
+    .schedule-block div { font-size: 0.9em; line-height: 1.2; }
+    
+    .schedule-block .remove {
+        background: rgba(255, 255, 255, 0.2);
+        border: none;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+        padding: 2px 6px;
+        border-radius: 4px;
+        align-self: flex-end; /* Alinea el botón de remover a la derecha */
+        margin-top: 4px;
+    }
+    .schedule-block .remove:hover {
+        background: rgba(255, 255, 255, 0.4);
+    }
+    
+    .conflict { 
+        background: var(--conflict) !important; 
+        color: #fff !important; 
+        animation: pulse-conflict 0.5s infinite alternate;
+    }
+
+    @keyframes pulse-conflict {
+        from { box-shadow: 0 0 10px var(--conflict); }
+        to { box-shadow: 0 0 15px var(--conflict); }
+    }
+    
+    /* ------------------------------------------------------------------ */
+    /* PANEL DE CONFLICTOS */
+    /* ------------------------------------------------------------------ */
+    .panel {
+        width: 320px;
+        background: var(--color-tarjeta);
+        border-radius: 12px;
+        padding: 15px;
+        box-shadow: var(--sombra-suave);
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        height: fit-content;
+        position: sticky;
+        top: 20px;
+        border-right: 5px solid var(--color-peligro);
+    }
+    .panel h3 { 
+        margin: 0; 
+        color: var(--color-primario); 
+        border-bottom: 2px solid #e0e0e0;
+        padding-bottom: 8px;
+        font-size: 20px;
+    }
+    .conflict-item {
+        background: #fff7f7;
+        border-left: 4px solid var(--color-peligro);
+        padding: 10px;
+        margin-bottom: 8px;
+        border-radius: 6px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        font-size: 0.9em;
+    }
+    .conflict-item strong {
+        color: var(--color-peligro);
+        display: block;
+        margin-bottom: 4px;
+    }
+    
+    /* ------------------------------------------------------------------ */
+    /* RESPONSIVE */
+    /* ------------------------------------------------------------------ */
+    @media (max-width:1300px){
+        .sidebar, .panel { width: 250px; }
+    }
+    
+    @media (max-width:1000px){
+        body{ flex-direction:column; padding:12px; }
+        .sidebar,.panel{ width:100%; position: static; }
+        table.schedule{ min-width:800px; }
+    }
+</style>
+</head>
+<body>
+  <button class="close-btn" onclick="window.location.href='paginap.html'">✕</button>
+
+    <aside class="sidebar">
+    <h2>Bloques disponibles</h2>
+    <div id="blocksContainer">
+        <div class="block" style="background:#6c757d;">Cargando asignaciones...</div>
+    </div>
+  </aside>
+
+    <main class="main">
+    <div class="controls">
+        <label for="carreraSelect"><strong>Carrera:</strong></label>
+        <select id="carreraSelect" onchange="filterBlocks()">
+            <option value="">Todas</option>
+        </select>
+        
+        <label for="cuatrimestreSelect"><strong>Cuatrimestre:</strong></label>
+        <select id="cuatrimestreSelect" onchange="filterBlocks()">
+            <option value="">Todos</option>
+        </select>
+
+        <label for="grupoSelect"><strong>Grupo:</strong></label>
+        <select id="grupoSelect" onchange="filterBlocks()">
+            <option value="">Todos</option>
+        </select>
+              <label for="teacherSelect"><strong>Profesor:</strong></label>
+      <select id="teacherSelect" onchange="applyAvailabilityColors()">
+        <option value="">-- Selecciona un profesor --</option>
+              </select>
+      <button class="btn" id="saveBtn">Guardar (local)</button>
+      <button class="btn secondary" id="clearBtn">Limpiar horario</button>
+    </div>
+
+    <div class="schedule-wrap" id="scheduleArea">
+      <table class="schedule" id="scheduleTable">
+        <thead>
+          <tr>
+            <th>Hora</th>
+            <th>Lunes</th>
+            <th>Martes</th>
+            <th>Miércoles</th>
+            <th>Jueves</th>
+            <th>Viernes</th>
+          </tr>
+        </thead>
+        <tbody id="scheduleBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+    <aside class="panel">
+    <h3>Conflictos detectados</h3>
+    <div id="conflictContainer">Ningún conflicto por ahora.</div>
+  </aside>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    const TIMES = ["7:00-7:50","7:50-8:40","8:40-9:30","10:00-10:50","10:50-11:40","11:40-12:30","12:30-13:20","13:20-14:10","14:10-15:00"];
+    const DAYS = ["Lunes","Martes","Miércoles","Jueves","Viernes"];
+    const STORAGE_KEY = "flex_time_placements_v2";
+    const DISP_KEY = "profesores_disponibilidad_v2";
+    const ASSIGNMENT_KEY = 'asignacionesFlexTime';
+
+    const tbody = document.getElementById("scheduleBody");
+    const teacherSelect = document.getElementById("teacherSelect");
+
+    const carreraSelect = document.getElementById("carreraSelect");
+    const cuatrimestreSelect = document.getElementById("cuatrimestreSelect");
+    const grupoSelect = document.getElementById("grupoSelect");
+
+    const ALL_CARRERAS = ["TIDEM", "TICS", "DSM", "GAT", "IE", "IGE", "ITI", "MEC", "LOG", "TSU", "MKT", "ADM"]; 
+    const ALL_CUATRIMESTRES = ["1°", "2°", "3°", "4°", "5°", "6°", "7°", "8°", "9°", "10°", "11°", "12°"]; 
+    const ALL_GRUPOS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"]; 
+
+    let allGeneratedBlocks = []; 
+
+    function stringToColor(str) {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            hash = str.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        let color = '#';
+        for (let i = 0; i < 3; i++) {
+            const value = (hash >> (i * 8)) & 0xFF;
+            color += ('00' + value.toString(16)).substr(-2);
+        }
+        return color;
+    }
+    const TEACHER_COLORS = {}; 
+
+    function buildScheduleGrid(){
+      tbody.innerHTML="";
+      for(const t of TIMES){
+        const tr=document.createElement("tr");
+        const th=document.createElement("th");
+        th.textContent=t;
+        tr.appendChild(th);
+        for(const d of DAYS){
+          const td=document.createElement("td");
+          td.classList.add("cell");
+          td.dataset.day=d;
+          td.dataset.time=t;
+          td.innerHTML=`<div class="slot-time">${d} / ${t}</div>`;
+          td.addEventListener("dragover",ev=>ev.preventDefault());
+          td.addEventListener("drop",onDrop);
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+    }
+
+    function fetchAndFillFilters() {
+        fillSelect(carreraSelect, ALL_CARRERAS, "Todas");
+        fillSelect(cuatrimestreSelect, ALL_CUATRIMESTRES, "Todos");
+        fillSelect(grupoSelect, ALL_GRUPOS, "Todos");
+    }
+
+    function fillSelect(selectElement, optionsArray, defaultText) {
+        selectElement.innerHTML = `<option value="">${defaultText}</option>`;
+        optionsArray.forEach(optionValue => {
+            const option = document.createElement('option');
+            option.value = optionValue;
+            option.textContent = optionValue;
+            selectElement.appendChild(option);
+        });
+    }
+
+    function loadBlocksFromAssignments() {
+        const blocksContainer = document.getElementById('blocksContainer');
+        blocksContainer.innerHTML = '';
+        allGeneratedBlocks = [];
+
+        const rawAssignments = localStorage.getItem(ASSIGNMENT_KEY);
+        if (!rawAssignments) {
+            blocksContainer.innerHTML = '<div class="block" style="background:#d32f2f;">No hay asignaciones cargadas.</div>';
+            return;
+        }
+
+        const assignments = JSON.parse(rawAssignments);
+        const uniqueTeachers = new Set();
+        let totalBlocks = 0;
+
+        for (const clave in assignments) {
+            const groupAssignments = assignments[clave]; 
+            
+            groupAssignments.forEach(item => {
+                const professor = item.nombre;
+                const groupDetail = `${item.carrera} ${item.grupo} ${item.cuatrimestre}`; 
+                
+                uniqueTeachers.add(professor); 
+
+                item.seleccionadas.forEach(subject => {
+                    const block = document.createElement('div');
+                    block.className = 'block';
+                    block.draggable = true;
+                    
+                    block.dataset.teacher = professor;
+                    block.dataset.group = groupDetail;
+                    block.dataset.subject = subject;
+                    block.dataset.carrera = item.carrera;
+                    block.dataset.cuatrimestre = item.cuatrimestre;
+                    block.dataset.grupoSimple = item.grupo;
+
+                    block.style.background = TEACHER_COLORS[professor] || stringToColor(professor);
+                    block.innerHTML = `${subject}<br><small>${professor} • ${groupDetail}</small>`;
+                    
+                    block.addEventListener("dragstart", ev => {
+                        ev.dataTransfer.setData("application/json", JSON.stringify({
+                            teacher: block.dataset.teacher,
+                            group: block.dataset.group,
+                            subject: block.dataset.subject
+                        }));
+                    });
+                    
+                    blocksContainer.appendChild(block);
+                    allGeneratedBlocks.push(block);
+                    totalBlocks++;
+                });
+            });
+        }
+        
+        fillTeacherSelect(Array.from(uniqueTeachers));
+        
+        if (totalBlocks === 0) {
+            blocksContainer.innerHTML = '<div class="block" style="background:#d32f2f;">No hay asignaciones válidas para arrastrar.</div>';
+        }
+    }
+
+    function filterBlocks() {
+        const selectedCarrera = carreraSelect.value;
+        const selectedCuatrimestre = cuatrimestreSelect.value;
+        const selectedGrupo = grupoSelect.value;
+
+        allGeneratedBlocks.forEach(block => {
+            let matches = true;
+            
+            if (selectedCarrera && block.dataset.carrera !== selectedCarrera) {
+                matches = false;
+            }
+            
+            if (selectedCuatrimestre && block.dataset.cuatrimestre !== selectedCuatrimestre) {
+                matches = false;
+            }
+
+            if (selectedGrupo && block.dataset.grupoSimple !== selectedGrupo) {
+                matches = false;
+            }
+
+            block.style.display = matches ? 'block' : 'none';
+        });
+
+        const visibleBlocks = allGeneratedBlocks.filter(b => b.style.display !== 'none').length;
+        const blocksContainer = document.getElementById('blocksContainer');
+        if (visibleBlocks === 0) {
+            blocksContainer.querySelector('.no-blocks-msg')?.remove();
+            const msg = document.createElement('div');
+            msg.className = 'no-blocks-msg block';
+            msg.style.background = '#6c757d';
+            msg.textContent = 'No hay bloques que coincidan con los filtros.';
+            blocksContainer.appendChild(msg);
+        } else {
+            blocksContainer.querySelector('.no-blocks-msg')?.remove();
+        }
+    }
+
+    function fillTeacherSelect(teachers) {
+        teacherSelect.innerHTML = '<option value="">-- Selecciona un profesor --</option>';
+        teachers.sort().forEach(teacher => {
+            const option = document.createElement('option');
+            option.value = teacher;
+            option.textContent = teacher;
+            teacherSelect.appendChild(option);
+            TEACHER_COLORS[teacher] = stringToColor(teacher); 
+        });
+    }
+
+    function createPlacedBlock(cell,data){
+      const div=document.createElement("div");
+      div.className="schedule-block";
+      div.dataset.teacher=data.teacher;
+      div.dataset.group=data.group;
+      div.dataset.subject=data.subject;
+      div.dataset.day=cell.dataset.day;
+      div.dataset.time=cell.dataset.time;
+      div.style.background=TEACHER_COLORS[data.teacher]||"#2196f3";
+      div.innerHTML=`<div><strong>${data.subject}</strong><div style="font-size:12px">${data.teacher} • ${data.group}</div></div>
+      <button class="remove">✕</button>`;
+      div.querySelector(".remove").onclick=()=>{div.remove();save();detectConflicts();};
+      cell.appendChild(div);
+    }
+
+    function onDrop(ev){
+      ev.preventDefault();
+      const raw=ev.dataTransfer.getData("application/json");
+      if(!raw)return;
+      const data=JSON.parse(raw);
+      createPlacedBlock(ev.currentTarget,data);
+      save();
+      detectConflicts();
+    }
+
+    function save(){
+      const arr=[...document.querySelectorAll(".schedule-block")].map(b=>({
+        teacher:b.dataset.teacher,
+        group:b.dataset.group,
+        subject:b.dataset.subject,
+        day:b.dataset.day,
+        time:b.dataset.time
+      }));
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(arr));
+    }
+
+    function load(){
+      const raw=localStorage.getItem(STORAGE_KEY);
+      if(!raw)return;
+      const arr=JSON.parse(raw);
+      for(const it of arr){
+        const cell=document.querySelector(`td[data-day="${it.day}"][data-time="${it.time}"]`);
+        if(cell) createPlacedBlock(cell,it);
+      }
+    }
+
+    function detectConflicts(){
+      document.querySelectorAll(".schedule-block").forEach(b=>b.classList.remove("conflict"));
+      const blocks=[...document.querySelectorAll(".schedule-block")];
+      const map={};
+      const dispRaw=localStorage.getItem(DISP_KEY);
+      const dispData=dispRaw?JSON.parse(dispRaw):{};
+         const conflicts=[];
+
+      for(const b of blocks){
+        const key=`${b.dataset.day}||${b.dataset.time}||${b.dataset.teacher}`;
+        (map[key]??=[]).push(b);
+
+        const profData=dispData[b.dataset.teacher];
+        if(profData){
+          const isAvailable=profData.disponibilidad.some(s=>s.day===b.dataset.day && s.time===b.dataset.time);
+          if(!isAvailable) b.classList.add("conflict");
+        }
+      }
+
+      for(const k in map){
+        const g=new Set(map[k].map(x=>x.dataset.group));
+        if(g.size>1){
+          map[k].forEach(x=>x.classList.add("conflict"));
+          conflicts.push({
+            teacher:map[k][0].dataset.teacher,
+            day:map[k][0].dataset.day,
+            time:map[k][0].dataset.time,
+            groups:[...g],
+            type:"grupos"
+          });
+        }
+      }
+
+      const teacherDayMap={};
+      for(const b of blocks){
+        const k=`${b.dataset.teacher}||${b.dataset.day}`;
+        (teacherDayMap[k]??=[]).push(b.dataset.time);
+      }
+
+      for(const k in teacherDayMap){
+        const [teacher,day]=k.split("||");
+        const times=teacherDayMap[k]
+          .map(t=>TIMES.indexOf(t))
+          .filter(i=>i>=0)
+          .sort((a,b)=>a-b);
+        for(let i=0;i<times.length-2;i++){
+          if(times[i+1]===times[i]+1 && times[i+2]===times[i]+2){
+            const tSeq=[TIMES[times[i]],TIMES[times[i+1]],TIMES[times[i+2]]];
+            for(const t of tSeq){
+              const el=document.querySelector(`.schedule-block[data-teacher="${teacher}"][data-day="${day}"][data-time="${t}"]`);
+              if(el) el.classList.add("conflict");
+            }
+            conflicts.push({teacher,day,times:tSeq,type:"tres seguidas"});
+          }
+        }
+      }
+
+      const cont=document.getElementById("conflictContainer");
+      cont.innerHTML=conflicts.length
+        ? conflicts.map(c=>{
+            if(c.type==="tres seguidas")
+              return `<div class="conflict-item"><strong>${c.teacher}</strong><div>${c.day}</div><div>3 horas seguidas: ${c.times.join(", ")}</div></div>`;
+            else
+              return `<div class="conflict-item"><strong>${c.teacher}</strong><div>${c.day} • ${c.time}</div><div>Grupos: ${c.groups.join(", ")}</div></div>`;
+          }).join("")
+        : "Ningún conflicto por ahora.";
+    }
+
+    function applyAvailabilityColors(){
+      const dispRaw=localStorage.getItem(DISP_KEY);
+      const selected=document.getElementById("teacherSelect").value;
+      document.querySelectorAll("td.cell").forEach(td=>td.classList.remove("available"));
+      if(!dispRaw || !selected) return;
+      const data=JSON.parse(dispRaw);
+      const profData=data[selected];
+      if(!profData) return;
+      for(const slot of profData.disponibilidad){
+        const cell=document.querySelector(`td[data-day="${slot.day}"][data-time="${slot.time}"]`);
+        if(cell) cell.classList.add("available");
+      }
+    }
+
+    document.getElementById("saveBtn").onclick = async () => {
+      save();
+      detectConflicts();
+      alert("Horario guardado correctamente. Generando PDF...");
+
+      const { jsPDF } = window.jspdf;
+      const area = document.getElementById("scheduleArea");
+
+      const canvas = await html2canvas(area, { scale: 2 });
+      const imgData = canvas.toDataURL("image/png");
+
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      pdf.save("Horario_FlexTime.pdf");
+    };
+
+    document.getElementById("clearBtn").onclick = () => {
+      if (confirm("¿Seguro que quieres limpiar todo el horario?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        document.querySelectorAll(".schedule-block").forEach(b => b.remove());
+        detectConflicts();
+      }
+    };
+
+    buildScheduleGrid();
+    fetchAndFillFilters();
+    loadBlocksFromAssignments();
+    load();
+    detectConflicts();
+  </script>
+</body>
+</html>
